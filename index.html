@@ -119,23 +119,45 @@ h2{margin:24px 0 10px 4px;font-size:19px;font-weight:700;color:var(--mut)}
 .rows .v{background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(120,170,240,.3))}.rows .v strong{color:var(--vfg)}
 .rows .t{background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(240,130,170,.3))}.rows .t strong{color:var(--tfg)}
 .rows .p{opacity:.45}
+.rows .none{justify-content:center}
+#dp{margin:0 0 12px;border-radius:20px;border:1px solid rgba(255,255,255,.9);background:linear-gradient(160deg,rgba(255,255,255,.82),rgba(170,225,205,.55));-webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%);box-shadow:inset 0 1px 0 #fff,0 8px 16px -10px rgba(43,179,138,.55)}
+#dp summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 16px;font-size:19px;font-weight:800;color:#1d7f62;cursor:pointer}
+#dp summary::-webkit-details-marker{display:none}
+#dp summary span:first-child{flex:1}
+#dp .cnt{background:#fff;border-radius:99px;padding:2px 12px;font-size:16px;font-weight:700}
+#dp .chev{position:relative;flex:none;width:34px;height:34px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 5.5h10L8 11.5z' fill='%231d7f62' stroke='%231d7f62' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") center/15px no-repeat;box-shadow:0 0 0 1.5px #bfeadb;transition:transform .25s}
+#dp .chev::before,#dp .chev::after{content:"";position:absolute;inset:0;border-radius:50%;border:2.5px solid #2bb38a;opacity:0;animation:ping 2s ease-out infinite}
+#dp .chev::after{animation-delay:1s}
+#dp[open] .chev{transform:rotate(180deg)}
+#dp[open] .chev::before,#dp[open] .chev::after{animation:none}
+#dp .rows{padding:0 10px 12px}
+@media (prefers-reduced-motion:reduce){#dp .chev::before,#dp .chev::after{animation:none}#dp .chev::before{opacity:.45;transform:scale(1.2)}}
 @keyframes glassIn{from{opacity:0;transform:translateY(16px) scale(.95);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 @keyframes glint{0%{left:-70%;opacity:1}100%{left:130%;opacity:1}}
 .go .rows div{animation:glassIn .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*35ms)}
 .go .rows div::after{animation:glint .9s ease-out both;animation-delay:calc(var(--i)*35ms + .3s)}
 @media (prefers-reduced-motion:reduce){#allp::before,.go .rows div,.go .rows div::after{animation:none}}
 footer{margin-top:28px;text-align:center;font-size:15px;color:var(--mut)}
+#live{display:flex;align-items:center;gap:9px;width:max-content;margin:0 0 12px auto;padding:7px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.9);background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,255,255,.55));box-shadow:inset 0 1px 0 #fff,0 6px 12px -6px rgba(36,79,142,.35);font-size:15px;font-weight:700;color:var(--ink)}
+#live[hidden]{display:none}
+#live i{width:9px;height:9px;border-radius:50%;background:#2bb38a;animation:lv 1.8s ease-out infinite}
+@keyframes lv{0%{box-shadow:0 0 0 0 rgba(43,179,138,.6)}100%{box-shadow:0 0 0 9px rgba(43,179,138,0)}}
+@media (prefers-reduced-motion:reduce){#live i{animation:none}}
 #snd{margin-top:6px;padding:8px 12px;border:0;background:none;color:var(--mut);font-size:15px;text-decoration:underline}
 button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 </head>
 <body>
 <main>
+  <div id="live" hidden><i></i><span id="lv"></span></div>
   <div id="ctl">
   <button id="dir" aria-label="Inverter o sentido"><span id="dt"></span><i>⇄</i></button>
   <div id="top"><div id="days"></div><button id="all" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h12"/></svg>Todos</button></div>
   </div>
-  <div id="allp" hidden><h3 id="at"></h3><div class="rows" id="la"></div></div>
+  <div id="allp" hidden><h3 id="at"></h3>
+    <details id="dp" hidden><summary><span>Já passaram</span><span class="cnt" id="pc"></span><i class="chev"></i></summary><div class="rows fade" id="lp"></div></details>
+    <div class="rows" id="la"></div>
+  </div>
   <section id="next"><div class="gl"><div id="nx"></div><div class="trk" id="trk"><b></b><i></i></div></div></section>
   <footer>Desenvolvido por Felipe Rodrigues<br><button id="snd"></button></footer>
 </main>
@@ -210,7 +232,11 @@ function draw(){
   }
   const all=items(day);
   $('#allp').hidden=!showAll;$('#next').hidden=showAll;$('#all').setAttribute('aria-pressed',showAll);$('#at').textContent='Todos os horários de '+DAYN[day];
-  $('#la').innerHTML=all.map((i,k)=>row(i,isToday&&i.m<m?' p':'',k)).join('');
+  const passed=isToday?all.filter(i=>i.m<m):[],up=isToday?all.filter(i=>i.m>=m):all;
+  $('#dp').hidden=!passed.length;
+  $('#pc').textContent=passed.length;
+  $('#lp').innerHTML=passed.map((i,k)=>row(i,'',k)).join('');
+  $('#la').innerHTML=up.length?up.map((i,k)=>row(i,'',k)).join(''):'<div class="none">Não há mais ônibus hoje</div>';
 }
 function tick(){
   const n=new Date(),k=n.getDate()+'-'+n.getHours()+':'+n.getMinutes();
@@ -235,8 +261,56 @@ function snd(k){
   }catch(err){}
 }
 
+/* ---- Quantas pessoas estão vendo agora (Firebase Realtime Database) ---- */
+const PRESENCA_URL='';  /* cole aqui o endereço do seu Firebase Realtime Database. Vazio = contador escondido */
+(function(){
+  const base=PRESENCA_URL.replace(/\/+$/,'');
+  if(!base)return;
+  let id;
+  try{id=sessionStorage.getItem('jau-id')}catch(e){}
+  if(!id){id=Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{sessionStorage.setItem('jau-id',id)}catch(e){}}
+  const me=base+'/presence/'+id+'.json',ob=encodeURIComponent('"t"');
+  let timer=null,off=0,pruned=false;
+  const sn=()=>Date.now()+off;
+  function show(n){
+    n=Math.max(1,n);
+    $('#lv').textContent=n===1?'1 pessoa vendo agora':n+' pessoas vendo agora';
+    $('#live').hidden=false;
+  }
+  async function prune(){
+    try{
+      const r=await fetch(base+'/presence.json?orderBy='+ob+'&endAt='+(sn()-3600000)+'&limitToFirst=25');
+      const d=await r.json();
+      if(d)Object.keys(d).forEach(k=>fetch(base+'/presence/'+k+'.json',{method:'DELETE'}).catch(()=>{}));
+    }catch(e){}
+  }
+  async function beat(){
+    try{
+      const r=await fetch(me,{method:'PUT',body:JSON.stringify({t:{'.sv':'timestamp'}})});
+      if(!r.ok)throw 0;
+      const j=await r.json();
+      if(j&&typeof j.t==='number')off=j.t-Date.now();
+      const q=await fetch(base+'/presence.json?orderBy='+ob+'&startAt='+(sn()-75000));
+      if(!q.ok)throw 0;
+      const d=await q.json();
+      show(d?Object.keys(d).length:1);
+      if(!pruned){pruned=true;prune()}
+    }catch(e){}
+  }
+  function start(){if(!timer){beat();timer=setInterval(beat,30000)}}
+  function stop(){
+    if(timer){clearInterval(timer);timer=null}
+    try{navigator.sendBeacon(me+'?x-http-method-override=DELETE','')}catch(e){}
+  }
+  document.addEventListener('visibilitychange',()=>{document.visibilityState==='visible'?start():stop()});
+  addEventListener('pagehide',stop);
+  addEventListener('pageshow',start);
+  if(document.visibilityState==='visible')start();
+})();
 function pop(){const a=$('#allp');a.classList.remove('go');void a.offsetWidth;a.classList.add('go');clearTimeout(pop.t);pop.t=setTimeout(()=>a.classList.remove('go'),2200)}
 document.addEventListener('click',e=>{
+  const sm=e.target.closest('summary');
+  if(sm){snd(sm.parentElement.open?'close':'open');return}
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='snd'){soundOn=!soundOn;try{localStorage.setItem('jau-som',soundOn?'1':'0')}catch(err){}lbl();snd('day');return}
   if(b.id==='all'){showAll=!showAll;snd(showAll?'open':'close');draw();if(showAll)pop();return}
